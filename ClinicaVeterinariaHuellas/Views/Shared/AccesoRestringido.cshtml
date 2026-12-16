@@ -1,0 +1,21 @@
+@{
+    ViewData["Title"] = "Acceso Restringido";
+}
+
+<div class="card border-warning shadow-sm">
+    <div class="card-header bg-warning bg-opacity-25 fw-semibold">
+        Permisos insuficientes para @ViewData["Modulo"]
+    </div>
+    <div class="card-body">
+        <p class="mb-2">
+            La sesión activa corresponde a <strong>@ViewData["UsuarioActual"]</strong> con rol
+            <span class="badge bg-secondary">@ViewData["RolActual"]</span>.
+        </p>
+        <p class="mb-3">
+            Para acceder a <strong>@ViewData["Modulo"]</strong> se requiere el rol
+            <span class="badge bg-dark">@ViewData["RolRequerido"]</span>.
+            Puede cambiar de perfil rápidamente usando el selector de la cabecera superior.
+        </p>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-sm">Volver al Panel Principal</a>
+    </div>
+</div>

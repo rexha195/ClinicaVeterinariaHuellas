@@ -1,0 +1,60 @@
+@model CitaCreateModel
+@{
+    ViewData["Title"] = "Agendar Cita";
+}
+
+<div class="card shadow-sm" style="max-width: 760px;">
+    <div class="card-header bg-white fw-semibold">Programar Nueva Cita</div>
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="Codigo" class="form-label">Código de Cita</label>
+                    <input asp-for="Codigo" class="form-control" placeholder="Ej. CIT-007" />
+                    <span asp-validation-for="Codigo" class="text-danger small"></span>
+                </div>
+                <div class="col-md-8">
+                    <label asp-for="FechaHora" class="form-label">Fecha y Hora (Costa Rica)</label>
+                    <input asp-for="FechaHora" class="form-control" type="datetime-local"
+                           value="@Model.FechaHora.ToString("yyyy-MM-ddTHH:mm")" />
+                    <span asp-validation-for="FechaHora" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="PacienteId" class="form-label">Paciente</label>
+                    <select asp-for="PacienteId" asp-items="ViewBag.Pacientes" class="form-select">
+                        <option value="">-- Seleccione un paciente --</option>
+                    </select>
+                    <span asp-validation-for="PacienteId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="VeterinarioId" class="form-label">Veterinario</label>
+                    <select asp-for="VeterinarioId" asp-items="ViewBag.Veterinarios" class="form-select">
+                        <option value="">-- Seleccione un veterinario --</option>
+                    </select>
+                    <span asp-validation-for="VeterinarioId" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Motivo" class="form-label">Motivo de Consulta</label>
+                    <textarea asp-for="Motivo" class="form-control" rows="2"></textarea>
+                    <span asp-validation-for="Motivo" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="alert alert-info mt-3 mb-0 small">
+                Nota: PostgreSQL valida automáticamente mediante disparador que ni el veterinario ni el paciente tengan otra cita <strong>PROGRAMADA</strong> en la misma fecha y hora.
+            </div>
+
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-success">Agendar Cita</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

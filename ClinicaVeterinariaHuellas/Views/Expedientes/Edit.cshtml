@@ -1,0 +1,102 @@
+@model ExpedienteFormModel
+@{
+    ViewData["Title"] = "Expediente Clínico";
+    var resumen = ViewBag.ExpedienteResumen as HistorialExpedienteVista;
+    var cerradoEnBd = resumen?.Cerrado ?? Model.Cerrado;
+}
+
+<div class="card shadow-sm" style="max-width: 820px;">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Expediente Clínico #@Model.Id</span>
+        @if (cerradoEnBd)
+        {
+            <span class="badge bg-dark">CERRADO · INMUTABLE</span>
+        }
+        else
+        {
+            <span class="badge bg-warning text-dark">ABIERTO</span>
+        }
+    </div>
+    <div class="card-body">
+        @if (resumen is not null)
+        {
+            <div class="row g-2 bg-light p-3 rounded mb-3 small">
+                <div class="col-md-4"><strong>Cita:</strong> @resumen.CitaCodigo</div>
+                <div class="col-md-4"><strong>Paciente:</strong> @resumen.PacienteNombre (@resumen.PacienteCodigo)</div>
+                <div class="col-md-4"><strong>Veterinario:</strong> @resumen.VeterinarioNombre</div>
+            </div>
+        }
+
+        @if (cerradoEnBd)
+        {
+            <div class="alert alert-secondary">
+                Este expediente ya se encuentra <strong>cerrado (<code>cerrado = true</code>)</strong>. Tanto la interfaz como el disparador en PostgreSQL impiden modificarlo o eliminarlo.
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Diagnóstico</label>
+                <div class="p-2 border rounded bg-light">@Model.Diagnostico</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Tratamiento</label>
+                <div class="p-2 border rounded bg-light">@Model.Tratamiento</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Signos Vitales</label>
+                <pre class="json-preview-box">@Model.SignosVitales</pre>
+            </div>
+            <a asp-action="Index" class="btn btn-outline-secondary">Volver al Historial</a>
+        }
+        else
+        {
+            <form asp-action="Edit" asp-route-id="@Model.Id" method="post" data-validate-json="true">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="CitaId" />
+                <input type="hidden" asp-for="PacienteId" />
+                <input type="hidden" asp-for="VeterinarioId" />
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label asp-for="Diagnostico" class="form-label">Diagnóstico</label>
+                        <textarea asp-for="Diagnostico" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="Diagnostico" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Tratamiento" class="form-label">Tratamiento</label>
+                        <textarea asp-for="Tratamiento" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="Tratamiento" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="SignosVitales" class="form-label">Signos Vitales (Objeto JSON <code>{...}</code>)</label>
+                        <textarea asp-for="SignosVitales" rows="5"
+                                  class="form-control font-monospace json-object-input"
+                                  data-feedback="#signosVitalesClientError"></textarea>
+                        <div id="signosVitalesClientError" class="text-danger small mt-1"></div>
+                        <span asp-validation-for="SignosVitales" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input asp-for="Cerrado" class="form-check-input" />
+                            <label asp-for="Cerrado" class="form-check-label fw-semibold text-danger">
+                                Cerrar expediente (una vez cerrado no podrá editarse)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+                </div>
+            </form>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

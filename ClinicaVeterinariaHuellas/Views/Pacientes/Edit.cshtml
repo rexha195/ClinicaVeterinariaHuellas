@@ -1,0 +1,79 @@
+@model PacienteFormModel
+@{
+    ViewData["Title"] = "Editar Paciente";
+}
+
+<div class="card shadow-sm" style="max-width: 820px;">
+    <div class="card-header bg-white fw-semibold">Editar Paciente (@Model.Codigo)</div>
+    <div class="card-body">
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post" data-validate-json="true">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="Codigo" class="form-label">Código</label>
+                    <input asp-for="Codigo" class="form-control" />
+                    <span asp-validation-for="Codigo" class="text-danger small"></span>
+                </div>
+                <div class="col-md-8">
+                    <label asp-for="PropietarioId" class="form-label">Propietario</label>
+                    <select asp-for="PropietarioId" asp-items="ViewBag.Propietarios" class="form-select"></select>
+                    <span asp-validation-for="PropietarioId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Nombre" class="form-label">Nombre de la Mascota</label>
+                    <input asp-for="Nombre" class="form-control" />
+                    <span asp-validation-for="Nombre" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Especie" class="form-label">Especie</label>
+                    <input asp-for="Especie" class="form-control" />
+                    <span asp-validation-for="Especie" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Raza" class="form-label">Raza</label>
+                    <input asp-for="Raza" class="form-control" />
+                    <span asp-validation-for="Raza" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Sexo" class="form-label">Sexo</label>
+                    <select asp-for="Sexo" class="form-select">
+                        <option value="MACHO">MACHO</option>
+                        <option value="HEMBRA">HEMBRA</option>
+                    </select>
+                    <span asp-validation-for="Sexo" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="PesoKg" class="form-label">Peso (kg)</label>
+                    <input asp-for="PesoKg" class="form-control" type="number" step="0.01" min="0.01" />
+                    <span asp-validation-for="PesoKg" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <div class="form-check mb-2">
+                        <input asp-for="Activo" class="form-check-input" />
+                        <label asp-for="Activo" class="form-check-label">Paciente activo</label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <label asp-for="FichaExtra" class="form-label">Ficha Extra (Objeto JSON <code>{...}</code>)</label>
+                    <textarea asp-for="FichaExtra" rows="5"
+                              class="form-control font-monospace json-object-input"
+                              data-feedback="#fichaExtraJsonClientError"></textarea>
+                    <div id="fichaExtraJsonClientError" class="text-danger small mt-1"></div>
+                    <span asp-validation-for="FichaExtra" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Actualizar Paciente</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,112 @@
+@model List<HistorialExpedienteVista>
+@{
+    ViewData["Title"] = "Expedientes Clínicos";
+    var cerrado = ViewBag.Cerrado as bool?;
+    var canManage = ViewBag.CanManage is bool b && b;
+}
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <form method="get" class="d-flex flex-wrap gap-2 align-items-center">
+            <select name="pacienteId" asp-items="ViewBag.PacientesFiltro" class="form-select form-select-sm" style="width: 220px;">
+                <option value="">Todos los pacientes</option>
+            </select>
+            <select name="veterinarioId" asp-items="ViewBag.VeterinariosFiltro" class="form-select form-select-sm" style="width: 220px;">
+                <option value="">Todos los veterinarios</option>
+            </select>
+            <select name="cerrado" class="form-select form-select-sm" style="width: 155px;">
+                <option value="">Todos</option>
+                <option value="false" selected="@(cerrado == false)">Abiertos</option>
+                <option value="true" selected="@(cerrado == true)">Cerrados</option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-outline-primary">Filtrar</button>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Limpiar</a>
+        </form>
+
+        @if (canManage)
+        {
+            <a asp-action="Create" class="btn btn-sm btn-success">+ Nuevo Expediente</a>
+        }
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Fecha Registro</th>
+                    <th>Cita / Paciente</th>
+                    <th>Veterinario</th>
+                    <th>Diagnóstico</th>
+                    <th>Signos Vitales</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">No se encontraron expedientes clínicos.</td>
+                    </tr>
+                }
+                @foreach (var exp in Model)
+                {
+                    <tr>
+                        <td><strong>#@exp.ExpedienteId</strong></td>
+                        <td class="text-nowrap">@CostaRicaTimeHelper.ToCostaRicaLocal(exp.RegistradoEn).ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            <div class="fw-semibold">@exp.PacienteNombre <span class="small text-muted">(@exp.CitaCodigo)</span></div>
+                            <div class="small text-muted">@exp.PropietarioNombre</div>
+                        </td>
+                        <td>@exp.VeterinarioNombre</td>
+                        <td class="small" style="max-width: 260px;">@exp.Diagnostico</td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-dark btn-toggle-json"
+                                    data-target="#json-exp-@exp.ExpedienteId">
+                                Ver Signos
+                            </button>
+                        </td>
+                        <td>
+                            @if (exp.Cerrado)
+                            {
+                                <span class="badge bg-dark">Cerrado</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark">Abierto</span>
+                            }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            @if (canManage)
+                            {
+                                <a asp-action="Edit" asp-route-id="@exp.ExpedienteId"
+                                   class="btn btn-sm @(exp.Cerrado ? "btn-outline-secondary" : "btn-outline-primary")">
+                                    @(exp.Cerrado ? "Consultar (Cerrado)" : "Editar / Cerrar")
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="small text-muted">Solo veterinarios</span>
+                            }
+                        </td>
+                    </tr>
+                    <tr id="json-exp-@exp.ExpedienteId" class="d-none bg-light">
+                        <td colspan="8" class="p-3">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="small fw-semibold mb-1">Tratamiento:</div>
+                                    <div class="p-2 bg-white border rounded small">@exp.Tratamiento</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="small fw-semibold mb-1">Signos Vitales JSONB:</div>
+                                    <pre class="json-preview-box" data-raw-json="@exp.SignosVitales">@exp.SignosVitales</pre>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

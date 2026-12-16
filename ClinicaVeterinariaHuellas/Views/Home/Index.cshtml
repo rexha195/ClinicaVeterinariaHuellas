@@ -1,8 +1,143 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model DashboardSummaryDto
+@{
+    ViewData["Title"] = "Panel Principal";
+    var dbHealthy = ViewBag.DbHealthy is bool b && b;
+    var dbMessage = ViewBag.DbMessage as string ?? string.Empty;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="h4 mb-1">Clínica Veterinaria Huellas</h2>
+        <p class="text-muted mb-0">Resumen operativo de citas, pacientes, expedientes y auditoría</p>
+    </div>
+    <div>
+        @if (dbHealthy)
+        {
+            <span class="badge bg-success-subtle text-success border border-success px-3 py-2">
+                PostgreSQL Conectado
+            </span>
+        }
+        else
+        {
+            <span class="badge bg-danger px-3 py-2" title="@dbMessage">
+                PostgreSQL Sin Conexión
+            </span>
+        }
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="small text-muted">Propietarios Activos</div>
+                <div class="fs-3 fw-bold">@Model.TotalPropietariosActivos</div>
+                <a asp-controller="Propietarios" asp-action="Index" class="small text-decoration-none">Gestionar &rarr;</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl">
+        <div class="card stat-card h-100" style="border-left-color: #0d6efd;">
+            <div class="card-body">
+                <div class="small text-muted">Pacientes Activos</div>
+                <div class="fs-3 fw-bold">@Model.TotalPacientesActivos</div>
+                <a asp-controller="Pacientes" asp-action="Index" class="small text-decoration-none">Ver mascotas &rarr;</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl">
+        <div class="card stat-card h-100" style="border-left-color: #fd7e14;">
+            <div class="card-body">
+                <div class="small text-muted">Citas Programadas</div>
+                <div class="fs-3 fw-bold">@Model.TotalCitasProgramadas</div>
+                <a asp-controller="Citas" asp-action="Index" class="small text-decoration-none">Ir a agenda &rarr;</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl">
+        <div class="card stat-card h-100" style="border-left-color: #6f42c1;">
+            <div class="card-body">
+                <div class="small text-muted">Expedientes Clínicos</div>
+                <div class="fs-3 fw-bold">@Model.TotalExpedientesClinicos</div>
+                <a asp-controller="Expedientes" asp-action="Index" class="small text-decoration-none">Ver historial &rarr;</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl">
+        <div class="card stat-card h-100" style="border-left-color: #dc3545;">
+            <div class="card-body">
+                <div class="small text-muted">Eventos Auditoría</div>
+                <div class="fs-3 fw-bold">@Model.TotalEventosAuditoria</div>
+                <a asp-controller="Auditoria" asp-action="Index" class="small text-decoration-none">Consultar bitácora &rarr;</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Próximas Citas Programadas</span>
+                <a asp-controller="Citas" asp-action="Create" class="btn btn-sm btn-success">+ Agendar Cita</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Código</th>
+                            <th>Fecha / Hora</th>
+                            <th>Paciente</th>
+                            <th>Veterinario</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.ProximasCitas.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-3">No hay citas programadas.</td>
+                            </tr>
+                        }
+                        @foreach (var c in Model.ProximasCitas)
+                        {
+                            <tr>
+                                <td><span class="badge bg-light text-dark border">@c.CitaCodigo</span></td>
+                                <td>@CostaRicaTimeHelper.ToCostaRicaLocal(c.FechaHora).ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>
+                                    <div class="fw-semibold">@c.PacienteNombre</div>
+                                    <div class="small text-muted">@c.PropietarioNombre</div>
+                                </td>
+                                <td>@c.VeterinarioNombre</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Últimos Eventos de Auditoría</span>
+                <a asp-controller="Auditoria" asp-action="Index" class="btn btn-sm btn-outline-secondary">Ver todos</a>
+            </div>
+            <div class="list-group list-group-flush">
+                @if (Model.UltimosEventos.Count == 0)
+                {
+                    <div class="list-group-item text-muted text-center py-3">Sin eventos registrados.</div>
+                }
+                @foreach (var ev in Model.UltimosEventos)
+                {
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="badge bg-dark">@ev.TablaAfectada · @ev.Operacion</span>
+                            <small class="text-muted">@CostaRicaTimeHelper.ToCostaRicaLocal(ev.EjecutadoEn).ToString("dd/MM HH:mm")</small>
+                        </div>
+                        <div class="small mt-1">@ev.Detalle</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
 </div>

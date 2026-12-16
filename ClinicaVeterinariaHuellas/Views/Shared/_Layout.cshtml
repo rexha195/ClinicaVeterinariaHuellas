@@ -1,50 +1,148 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+﻿@{
+    var activeProfile = ViewBag.ActiveProfile as ActiveProfile;
+    var selectableUsers = ViewBag.SelectableUsers as List<UsuarioDto> ?? [];
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+
+    string RoleBadgeClass(string? rol) => rol switch
+    {
+        "ADMINISTRADOR" => "bg-danger",
+        "VETERINARIO" => "bg-primary",
+        "RECEPCION" => "bg-warning text-dark",
+        _ => "bg-secondary"
+    };
+}
+<!DOCTYPE html>
+<html lang="es">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - ClinicaVeterinariaHuellas</title>
-    <script type="importmap"></script>
+    <title>@ViewData["Title"] - Clínica Veterinaria Huellas</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/ClinicaVeterinariaHuellas.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">ClinicaVeterinariaHuellas</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
-            </div>
+<div class="huellas-shell">
+    <!-- Menú lateral izquierdo -->
+    <aside id="huellasSidebar" class="huellas-sidebar">
+        <div class="brand-box">
+            <div class="fs-5 fw-bold text-white">Clínica Huellas</div>
+            <div class="small text-white-50">Gestión Veterinaria · Sede Única</div>
+        </div>
+
+        <nav class="nav flex-column py-3 flex-grow-1">
+            <a class="nav-link @(currentController == "Home" ? "active" : "")"
+               asp-controller="Home" asp-action="Index">
+                <span>Panel Principal</span>
+            </a>
+            <a class="nav-link @(currentController == "Propietarios" ? "active" : "")"
+               asp-controller="Propietarios" asp-action="Index">
+                <span>Propietarios</span>
+            </a>
+            <a class="nav-link @(currentController == "Pacientes" ? "active" : "")"
+               asp-controller="Pacientes" asp-action="Index">
+                <span>Pacientes</span>
+            </a>
+            <a class="nav-link @(currentController == "Citas" ? "active" : "")"
+               asp-controller="Citas" asp-action="Index">
+                <span>Agenda de Citas</span>
+            </a>
+            <a class="nav-link @(currentController == "Expedientes" ? "active" : "")"
+               asp-controller="Expedientes" asp-action="Index">
+                <span>Expedientes Clínicos</span>
+            </a>
+
+            <hr class="border-secondary mx-3 my-2 opacity-25" />
+
+            <a class="nav-link @(currentController == "Usuarios" ? "active" : "")"
+               asp-controller="Usuarios" asp-action="Index">
+                <span>Usuarios / Personal</span>
+                @if (activeProfile is not null && !activeProfile.PuedeGestionarUsuarios)
+                {
+                    <span class="badge bg-secondary">Admin</span>
+                }
+            </a>
+            <a class="nav-link @(currentController == "Auditoria" ? "active" : "")"
+               asp-controller="Auditoria" asp-action="Index">
+                <span>Auditoría de Eventos</span>
+                @if (activeProfile is not null && !activeProfile.PuedeVerAuditoria)
+                {
+                    <span class="badge bg-secondary">Admin</span>
+                }
+            </a>
         </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+
+        <div class="p-3 border-top border-secondary border-opacity-25 small text-white-50">
+            <div>API REST: <code>/api/health</code></div>
+            <div>PostgreSQL + EF Core</div>
+        </div>
+    </aside>
+
+    <!-- Contenido principal -->
+    <div class="huellas-main">
+        <header class="huellas-topbar d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <button id="btnSidebarToggle" type="button" class="btn btn-outline-secondary btn-sm d-lg-none">
+                    Menú
+                </button>
+                <h1 class="h5 mb-0 fw-semibold text-dark">@ViewData["Title"]</h1>
+            </div>
+
+            <!-- Selector rápido de perfil por cookie -->
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                @if (activeProfile is not null)
+                {
+                    <span class="badge @RoleBadgeClass(activeProfile.Rol)">@activeProfile.Rol</span>
+                }
+                <form asp-controller="Perfil" asp-action="Cambiar" method="post" class="d-flex align-items-center gap-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <label for="perfilSelector" class="small text-muted mb-0 text-nowrap">Perfil activo:</label>
+                    <select id="perfilSelector" name="usuarioId" class="form-select form-select-sm" style="min-width: 240px;" onchange="this.form.submit()">
+                        @foreach (var u in selectableUsers)
+                        {
+                            var isSelected = activeProfile is not null && u.Id == activeProfile.UsuarioId;
+                            <option value="@u.Id" selected="@isSelected">
+                                @u.Nombre (@u.Rol)
+                            </option>
+                        }
+                    </select>
+                </form>
+            </div>
+        </header>
+
+        <main class="huellas-content">
+            @if (TempData["SuccessMessage"] is string successMsg)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @successMsg
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                </div>
+            }
+            @if (TempData["ErrorMessage"] is string errorMsg)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <strong>Atención:</strong> @errorMsg
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                </div>
+            }
+            @if (ViewData["FriendlyError"] is string friendlyErr && !string.IsNullOrWhiteSpace(friendlyErr))
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <strong>No se pudo completar la operación:</strong> @friendlyErr
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                </div>
+            }
+
             @RenderBody()
         </main>
     </div>
+</div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - ClinicaVeterinariaHuellas - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-        </div>
-    </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    @await RenderSectionAsync("Scripts", required: false)
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
