@@ -1,4 +1,4 @@
-﻿@{
+@{
     var activeProfile = ViewBag.ActiveProfile as ActiveProfile;
     var selectableUsers = ViewBag.SelectableUsers as List<UsuarioDto> ?? [];
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";

@@ -1,4 +1,4 @@
-﻿$(function () {
+$(function () {
     // Alternar menú lateral en pantallas pequeñas
     $("#btnSidebarToggle").on("click", function () {
         $("#huellasSidebar").toggleClass("show-mobile");
