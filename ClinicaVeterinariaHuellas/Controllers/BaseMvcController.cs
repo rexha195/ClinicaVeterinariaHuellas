@@ -11,6 +11,7 @@ public abstract class BaseMvcController(ICurrentProfileService profileService) :
         var profile = await profileService.GetActiveProfileAsync();
         ViewBag.ActiveProfile = profile;
         ViewBag.SelectableUsers = await profileService.GetSelectableUsersAsync();
+        ViewBag.IsDevelopment = profileService.IsDevelopment;
         return profile;
     }
 

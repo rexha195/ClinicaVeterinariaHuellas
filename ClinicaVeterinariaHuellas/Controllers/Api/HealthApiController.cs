@@ -1,9 +1,11 @@
 using ClinicaVeterinariaHuellas.Repositories.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ClinicaVeterinariaHuellas.Controllers.Api;
 
 [ApiController]
+[AllowAnonymous]
 [Route("api/health")]
 public class HealthApiController(IHealthRepository healthRepository) : ControllerBase
 {

@@ -1,0 +1,14 @@
+@{
+    ViewData["Title"] = "Copias de Seguridad";
+}
+
+<div class="card shadow-sm" style="max-width: 720px;">
+    <div class="card-header bg-white fw-semibold">Respaldo completo de la clínica</div>
+    <div class="card-body">
+        <p>Descarga un archivo JSON con usuarios, propietarios, pacientes, citas, expedientes clínicos y auditoría. La descarga queda registrada en la bitácora.</p>
+        <form asp-action="Descargar" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-primary">Generar y descargar respaldo JSON</button>
+        </form>
+    </div>
+</div>

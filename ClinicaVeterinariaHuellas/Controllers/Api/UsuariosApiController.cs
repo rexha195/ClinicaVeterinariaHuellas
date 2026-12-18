@@ -1,5 +1,6 @@
 using ClinicaVeterinariaHuellas.Models;
 using ClinicaVeterinariaHuellas.Repositories.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ClinicaVeterinariaHuellas.Controllers.Api;
@@ -8,6 +9,7 @@ namespace ClinicaVeterinariaHuellas.Controllers.Api;
 public class UsuariosApiController(IUsuarioRepository repository) : ApiControllerBase
 {
     [HttpGet]
+    [Authorize(Roles = "ADMINISTRADOR")]
     public async Task<IActionResult> GetAll(
         [FromQuery] string? search = null,
         [FromQuery] string? rol = null,
@@ -18,6 +20,7 @@ public class UsuariosApiController(IUsuarioRepository repository) : ApiControlle
     }
 
     [HttpGet("{id:int}")]
+    [Authorize(Roles = "ADMINISTRADOR")]
     public async Task<IActionResult> GetById(int id)
     {
         var item = await repository.GetByIdAsync(id);
@@ -25,6 +28,7 @@ public class UsuariosApiController(IUsuarioRepository repository) : ApiControlle
     }
 
     [HttpPost]
+    [ApiWriteAuthorize("ADMINISTRADOR")]
     public async Task<IActionResult> Create([FromBody] UsuarioFormModel model)
     {
         var result = await repository.CreateAsync(model);
@@ -36,6 +40,7 @@ public class UsuariosApiController(IUsuarioRepository repository) : ApiControlle
     }
 
     [HttpPut("{id:int}")]
+    [ApiWriteAuthorize("ADMINISTRADOR")]
     public async Task<IActionResult> Update(int id, [FromBody] UsuarioFormModel model)
     {
         var result = await repository.UpdateAsync(id, model);
@@ -43,6 +48,7 @@ public class UsuariosApiController(IUsuarioRepository repository) : ApiControlle
     }
 
     [HttpDelete("{id:int}")]
+    [ApiWriteAuthorize("ADMINISTRADOR")]
     public async Task<IActionResult> Delete(int id)
     {
         var result = await repository.SetActivoAsync(id, false);

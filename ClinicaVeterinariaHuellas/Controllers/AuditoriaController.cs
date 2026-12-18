@@ -1,9 +1,11 @@
 using ClinicaVeterinariaHuellas.Repositories.Interfaces;
 using ClinicaVeterinariaHuellas.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ClinicaVeterinariaHuellas.Controllers;
 
+[Authorize(Roles = "ADMINISTRADOR")]
 public class AuditoriaController(
     ICurrentProfileService profileService,
     IAuditoriaRepository repository) : BaseMvcController(profileService)

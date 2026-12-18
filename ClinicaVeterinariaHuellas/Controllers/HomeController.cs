@@ -2,6 +2,7 @@ using System.Diagnostics;
 using ClinicaVeterinariaHuellas.Models;
 using ClinicaVeterinariaHuellas.Repositories.Interfaces;
 using ClinicaVeterinariaHuellas.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ClinicaVeterinariaHuellas.Controllers;
@@ -11,10 +12,18 @@ public class HomeController(
     IAuditoriaRepository auditoriaRepository,
     IHealthRepository healthRepository) : BaseMvcController(profileService)
 {
+    [Authorize(Roles = "ADMINISTRADOR,VETERINARIO,RECEPCION,READONLY")]
     public async Task<IActionResult> Index()
     {
-        await LoadProfileContextAsync();
+        var profile = await LoadProfileContextAsync();
+        ViewBag.CanManageAppointments = profile.PuedeGestionarCitas;
+        ViewBag.CanViewAudit = profile.EsAdministrador;
         var summary = await auditoriaRepository.GetDashboardSummaryAsync();
+        if (!profile.EsAdministrador)
+        {
+            summary.TotalEventosAuditoria = 0;
+            summary.UltimosEventos.Clear();
+        }
         var (healthy, message) = await healthRepository.CheckDatabaseConnectionAsync();
         ViewBag.DbHealthy = healthy;
         ViewBag.DbMessage = message;
@@ -24,7 +33,6 @@ public class HomeController(
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public async Task<IActionResult> Error()
     {
-        await LoadProfileContextAsync();
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
 }

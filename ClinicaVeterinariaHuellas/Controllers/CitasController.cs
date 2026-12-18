@@ -1,16 +1,19 @@
 using ClinicaVeterinariaHuellas.Models;
 using ClinicaVeterinariaHuellas.Repositories.Interfaces;
 using ClinicaVeterinariaHuellas.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace ClinicaVeterinariaHuellas.Controllers;
 
+[Authorize(Roles = "ADMINISTRADOR,VETERINARIO,RECEPCION,READONLY")]
 public class CitasController(
     ICurrentProfileService profileService,
     ICitaRepository repository,
     IPacienteRepository pacienteRepository,
-    IUsuarioRepository usuarioRepository) : BaseMvcController(profileService)
+    IUsuarioRepository usuarioRepository,
+    IReportesRealtimeNotifier notifier) : BaseMvcController(profileService)
 {
     public async Task<IActionResult> Index(int? pacienteId = null, int? veterinarioId = null, string? estado = null)
     {
@@ -19,10 +22,12 @@ public class CitasController(
 
         ViewBag.Estado = estado;
         ViewBag.CanManage = profile.PuedeGestionarCitas;
+        ViewBag.CanAttend = profile.EsVeterinario || profile.EsAdministrador;
         var items = await repository.ListAgendaAsync(pacienteId, veterinarioId, estado);
         return View(items);
     }
 
+    [Authorize(Roles = "ADMINISTRADOR,RECEPCION")]
     public async Task<IActionResult> Create()
     {
         var profile = await LoadProfileContextAsync();
@@ -37,6 +42,7 @@ public class CitasController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "ADMINISTRADOR,RECEPCION")]
     public async Task<IActionResult> Create(CitaCreateModel model)
     {
         var profile = await LoadProfileContextAsync();
@@ -59,12 +65,14 @@ public class CitasController(
             return View(model);
         }
 
+        await notifier.NotifyChangedAsync(HttpContext.RequestAborted);
         TempData["SuccessMessage"] = $"Cita {result.Data!.CitaCodigo} programada para {result.Data.PacienteNombre}.";
         return RedirectToAction(nameof(Index));
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "ADMINISTRADOR,VETERINARIO,RECEPCION")]
     public async Task<IActionResult> CambiarEstado(
         int id,
         string nuevoEstado,
@@ -75,7 +83,21 @@ public class CitasController(
         var profile = await LoadProfileContextAsync();
         if (!profile.PuedeGestionarCitas)
         {
-            return AccessDeniedView(profile, "Cambio de Estado de Cita", "ADMINISTRADOR, RECEPCION o VETERINARIO");
+            if (!profile.EsVeterinario && !profile.EsAdministrador)
+            {
+                return AccessDeniedView(profile, "Cambio de Estado de Cita", "ADMINISTRADOR, RECEPCION o VETERINARIO");
+            }
+        }
+
+        var estadoSolicitado = nuevoEstado.Trim().ToUpperInvariant();
+        if (profile.EsVeterinario && !profile.EsAdministrador && estadoSolicitado != "ATENDIDA")
+        {
+            return AccessDeniedView(profile, "Cambio de Estado de Cita", "VETERINARIO solo puede marcar citas como ATENDIDA");
+        }
+
+        if (profile.EsRecepcion && estadoSolicitado == "ATENDIDA")
+        {
+            return AccessDeniedView(profile, "Cambio de Estado de Cita", "ADMINISTRADOR o VETERINARIO");
         }
 
         var result = await repository.CambiarEstadoAsync(id, nuevoEstado);
@@ -85,6 +107,7 @@ public class CitasController(
         }
         else
         {
+            await notifier.NotifyChangedAsync(HttpContext.RequestAborted);
             TempData["SuccessMessage"] = $"Cita {result.Data!.CitaCodigo} actualizada a estado {result.Data.Estado}.";
         }
 

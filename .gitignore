@@ -5,6 +5,13 @@
 
 # dotenv files
 .env
+**/appsettings.*.local.json
+**/client_secret*.json
+**/*oauth*credentials*.json
+**/credentials*.json
+**/oauth*.json
+.secrets/
+Database/backups/*.sql
 
 # User-specific files
 *.rsuser

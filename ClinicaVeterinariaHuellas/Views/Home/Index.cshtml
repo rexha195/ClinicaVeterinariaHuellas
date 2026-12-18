@@ -63,15 +63,18 @@
             </div>
         </div>
     </div>
-    <div class="col-sm-6 col-xl">
-        <div class="card stat-card h-100" style="border-left-color: #dc3545;">
-            <div class="card-body">
-                <div class="small text-muted">Eventos Auditoría</div>
-                <div class="fs-3 fw-bold">@Model.TotalEventosAuditoria</div>
-                <a asp-controller="Auditoria" asp-action="Index" class="small text-decoration-none">Consultar bitácora &rarr;</a>
+    @if (ViewBag.CanViewAudit == true)
+    {
+        <div class="col-sm-6 col-xl">
+            <div class="card stat-card h-100" style="border-left-color: #dc3545;">
+                <div class="card-body">
+                    <div class="small text-muted">Eventos Auditoría</div>
+                    <div class="fs-3 fw-bold">@Model.TotalEventosAuditoria</div>
+                    <a asp-controller="Auditoria" asp-action="Index" class="small text-decoration-none">Consultar bitácora &rarr;</a>
+                </div>
             </div>
         </div>
-    </div>
+    }
 </div>
 
 <div class="row g-4">
@@ -79,7 +82,10 @@
         <div class="card shadow-sm h-100">
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
                 <span class="fw-semibold">Próximas Citas Programadas</span>
-                <a asp-controller="Citas" asp-action="Create" class="btn btn-sm btn-success">+ Agendar Cita</a>
+                @if (ViewBag.CanManageAppointments == true)
+                {
+                    <a asp-controller="Citas" asp-action="Create" class="btn btn-sm btn-success">+ Agendar Cita</a>
+                }
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -116,28 +122,31 @@
         </div>
     </div>
 
-    <div class="col-lg-5">
-        <div class="card shadow-sm h-100">
-            <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                <span class="fw-semibold">Últimos Eventos de Auditoría</span>
-                <a asp-controller="Auditoria" asp-action="Index" class="btn btn-sm btn-outline-secondary">Ver todos</a>
-            </div>
-            <div class="list-group list-group-flush">
-                @if (Model.UltimosEventos.Count == 0)
-                {
-                    <div class="list-group-item text-muted text-center py-3">Sin eventos registrados.</div>
-                }
-                @foreach (var ev in Model.UltimosEventos)
-                {
-                    <div class="list-group-item">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <span class="badge bg-dark">@ev.TablaAfectada · @ev.Operacion</span>
-                            <small class="text-muted">@CostaRicaTimeHelper.ToCostaRicaLocal(ev.EjecutadoEn).ToString("dd/MM HH:mm")</small>
+    @if (ViewBag.CanViewAudit == true)
+    {
+        <div class="col-lg-5">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Últimos Eventos de Auditoría</span>
+                    <a asp-controller="Auditoria" asp-action="Index" class="btn btn-sm btn-outline-secondary">Ver todos</a>
+                </div>
+                <div class="list-group list-group-flush">
+                    @if (Model.UltimosEventos.Count == 0)
+                    {
+                        <div class="list-group-item text-muted text-center py-3">Sin eventos registrados.</div>
+                    }
+                    @foreach (var ev in Model.UltimosEventos)
+                    {
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="badge bg-dark">@ev.TablaAfectada · @ev.Operacion</span>
+                                <small class="text-muted">@CostaRicaTimeHelper.ToCostaRicaLocal(ev.EjecutadoEn).ToString("dd/MM HH:mm")</small>
+                            </div>
+                            <div class="small mt-1">@ev.Detalle</div>
                         </div>
-                        <div class="small mt-1">@ev.Detalle</div>
-                    </div>
-                }
+                    }
+                </div>
             </div>
         </div>
-    </div>
+    }
 </div>

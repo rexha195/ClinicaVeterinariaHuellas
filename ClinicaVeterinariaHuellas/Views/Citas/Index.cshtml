@@ -3,6 +3,7 @@
     ViewData["Title"] = "Agenda de Citas";
     var estado = ViewBag.Estado as string;
     var canManage = ViewBag.CanManage is bool b && b;
+    var canAttend = ViewBag.CanAttend is bool canAttendValue && canAttendValue;
 }
 
 <div class="card shadow-sm">
@@ -70,32 +71,26 @@
                         <td class="small">@c.Motivo</td>
                         <td><span class="badge @badgeClass">@c.EstadoLegible</span></td>
                         <td class="text-end text-nowrap">
-                            @if (canManage && c.Estado == "PROGRAMADA")
+                            @if ((canManage || canAttend) && c.Estado == "PROGRAMADA")
                             {
-                                <form asp-action="CambiarEstado" method="post" class="d-inline">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="id" value="@c.CitaId" />
-                                    <input type="hidden" name="nuevoEstado" value="ATENDIDA" />
-                                    <button type="submit" class="btn btn-sm btn-outline-success">Atender</button>
-                                </form>
-                                <form asp-action="CambiarEstado" method="post" class="d-inline">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="id" value="@c.CitaId" />
-                                    <input type="hidden" name="nuevoEstado" value="CANCELADA" />
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar</button>
-                                </form>
-                            }
-                            else if (canManage)
-                            {
-                                <form asp-action="CambiarEstado" method="post" class="d-inline">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="id" value="@c.CitaId" />
-                                    <input type="hidden" name="nuevoEstado" value="PROGRAMADA" />
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary"
-                                            title="Bloqueado por regla de negocio en PostgreSQL">
-                                        Reabrir
-                                    </button>
-                                </form>
+                                @if (canAttend)
+                                {
+                                    <form asp-action="CambiarEstado" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@c.CitaId" />
+                                        <input type="hidden" name="nuevoEstado" value="ATENDIDA" />
+                                        <button type="submit" class="btn btn-sm btn-outline-success">Atender</button>
+                                    </form>
+                                }
+                                @if (canManage)
+                                {
+                                    <form asp-action="CambiarEstado" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@c.CitaId" />
+                                        <input type="hidden" name="nuevoEstado" value="CANCELADA" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar</button>
+                                    </form>
+                                }
                             }
                         </td>
                     </tr>

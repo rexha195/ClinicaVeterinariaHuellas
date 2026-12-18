@@ -1,5 +1,6 @@
 @{
     var activeProfile = ViewBag.ActiveProfile as ActiveProfile;
+    var activeUserId = activeProfile?.UsuarioId;
     var selectableUsers = ViewBag.SelectableUsers as List<UsuarioDto> ?? [];
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
@@ -52,25 +53,27 @@
                asp-controller="Expedientes" asp-action="Index">
                 <span>Expedientes Clínicos</span>
             </a>
-
-            <hr class="border-secondary mx-3 my-2 opacity-25" />
-
-            <a class="nav-link @(currentController == "Usuarios" ? "active" : "")"
-               asp-controller="Usuarios" asp-action="Index">
-                <span>Usuarios / Personal</span>
-                @if (activeProfile is not null && !activeProfile.PuedeGestionarUsuarios)
-                {
-                    <span class="badge bg-secondary">Admin</span>
-                }
+            <a class="nav-link @(currentController == "Reportes" ? "active" : "")"
+               asp-controller="Reportes" asp-action="Index">
+                <span>Reportes</span>
             </a>
-            <a class="nav-link @(currentController == "Auditoria" ? "active" : "")"
-               asp-controller="Auditoria" asp-action="Index">
-                <span>Auditoría de Eventos</span>
-                @if (activeProfile is not null && !activeProfile.PuedeVerAuditoria)
-                {
-                    <span class="badge bg-secondary">Admin</span>
-                }
-            </a>
+
+            @if (activeProfile?.EsAdministrador == true)
+            {
+                <hr class="border-secondary mx-3 my-2 opacity-25" />
+                <a class="nav-link @(currentController == "Usuarios" ? "active" : "")"
+                   asp-controller="Usuarios" asp-action="Index">
+                    <span>Usuarios / Personal</span>
+                </a>
+                <a class="nav-link @(currentController == "Auditoria" ? "active" : "")"
+                   asp-controller="Auditoria" asp-action="Index">
+                    <span>Auditoría de Eventos</span>
+                </a>
+                <a class="nav-link @(currentController == "Respaldos" ? "active" : "")"
+                   asp-controller="Respaldos" asp-action="Index">
+                    <span>Copias de Seguridad</span>
+                </a>
+            }
         </nav>
 
         <div class="p-3 border-top border-secondary border-opacity-25 small text-white-50">
@@ -94,21 +97,34 @@
                 @if (activeProfile is not null)
                 {
                     <span class="badge @RoleBadgeClass(activeProfile.Rol)">@activeProfile.Rol</span>
+                    <span class="small text-muted">@activeProfile.Nombre</span>
                 }
-                <form asp-controller="Perfil" asp-action="Cambiar" method="post" class="d-flex align-items-center gap-2">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="returnUrl" value="@returnUrl" />
-                    <label for="perfilSelector" class="small text-muted mb-0 text-nowrap">Perfil activo:</label>
-                    <select id="perfilSelector" name="usuarioId" class="form-select form-select-sm" style="min-width: 240px;" onchange="this.form.submit()">
-                        @foreach (var u in selectableUsers)
-                        {
-                            var isSelected = activeProfile is not null && u.Id == activeProfile.UsuarioId;
-                            <option value="@u.Id" selected="@isSelected">
-                                @u.Nombre (@u.Rol)
-                            </option>
-                        }
-                    </select>
-                </form>
+                @if (activeProfile is not null && ViewBag.IsDevelopment == true)
+                {
+                    <form asp-controller="Account" asp-action="DemoLogin" method="post" class="d-flex align-items-center gap-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <label for="perfilSelector" class="small text-muted mb-0 text-nowrap">Perfil local:</label>
+                        <select id="perfilSelector" name="usuarioId" class="form-select form-select-sm" style="min-width: 220px;" onchange="this.form.submit()">
+                            @foreach (var u in selectableUsers)
+                            {
+                                var isSelected = u.Id == activeUserId;
+                                <option value="@u.Id" selected="@isSelected">@u.Nombre (@u.Rol)</option>
+                            }
+                        </select>
+                    </form>
+                }
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        @Html.AntiForgeryToken()
+                        <button class="btn btn-outline-secondary btn-sm" type="submit">Salir</button>
+                    </form>
+                }
+                else
+                {
+                    <a class="btn btn-primary btn-sm" asp-controller="Account" asp-action="Login">Iniciar sesión</a>
+                }
             </div>
         </header>
 
