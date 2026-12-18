@@ -13,7 +13,8 @@ public sealed class AccountController(
     IConfiguration configuration,
     IWebHostEnvironment environment,
     IUsuarioRepository usuarios,
-    IGoogleUserProvisioningService googleUsers) : Controller
+    IGoogleUserProvisioningService googleUsers,
+    ILogger<AccountController> logger) : Controller
 {
     [AllowAnonymous]
     public async Task<IActionResult> Login(string? returnUrl = null, string? error = null)
@@ -55,6 +56,18 @@ public sealed class AccountController(
         var external = await HttpContext.AuthenticateAsync("External");
         if (!external.Succeeded || external.Principal is null)
         {
+            if (external.Failure is not null)
+            {
+                logger.LogError("Google callback authentication failed: {FailureMessage}", external.Failure.Message);
+            }
+            else
+            {
+                logger.LogError(
+                    "Google callback authentication did not succeed. Succeeded: {Succeeded}; principal present: {PrincipalPresent}.",
+                    external.Succeeded,
+                    external.Principal is not null);
+            }
+
             return RedirectToAction(nameof(Login), new { returnUrl, error = "No se pudo completar el inicio de sesión con Google." });
         }
 
@@ -63,6 +76,11 @@ public sealed class AccountController(
         var name = external.Principal.FindFirstValue(ClaimTypes.Name);
         if (string.IsNullOrWhiteSpace(subject) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(name))
         {
+            var missingClaims = new List<string>();
+            if (string.IsNullOrWhiteSpace(subject)) missingClaims.Add(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(email)) missingClaims.Add(ClaimTypes.Email);
+            if (string.IsNullOrWhiteSpace(name)) missingClaims.Add(ClaimTypes.Name);
+            logger.LogError("Google callback rejected the profile because required claims are missing: {MissingClaims}", string.Join(", ", missingClaims));
             await HttpContext.SignOutAsync("External");
             return RedirectToAction(nameof(Login), new { returnUrl, error = "La cuenta de Google no proporcionó un perfil verificado válido." });
         }
@@ -78,6 +96,7 @@ public sealed class AccountController(
         }
         catch (InvalidOperationException ex)
         {
+            logger.LogError("Google callback provisioning failed with {ExceptionType}: {ErrorMessage}", ex.GetType().Name, ex.Message);
             await HttpContext.SignOutAsync("External");
             return RedirectToAction(nameof(Login), new { returnUrl, error = ex.Message });
         }

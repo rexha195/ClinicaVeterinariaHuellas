@@ -156,16 +156,36 @@ if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(goo
             options.Events.OnCreatingTicket = context =>
             {
                 var userInfo = context.User;
-                var verified = userInfo.TryGetProperty("verified_email", out var verifiedEmail) &&
-                               verifiedEmail.ValueKind == System.Text.Json.JsonValueKind.True;
+                var verified = new[] { "verified_email", "email_verified" }.Any(propertyName =>
+                    userInfo.TryGetProperty(propertyName, out var verifiedEmail) &&
+                    (verifiedEmail.ValueKind == System.Text.Json.JsonValueKind.True ||
+                     (verifiedEmail.ValueKind == System.Text.Json.JsonValueKind.String &&
+                      string.Equals(verifiedEmail.GetString(), "true", StringComparison.OrdinalIgnoreCase))));
                 if (!verified)
                 {
+                    var propertyNames = string.Join(", ", userInfo.EnumerateObject().Select(property => property.Name));
+                    context.HttpContext.RequestServices
+                        .GetRequiredService<ILoggerFactory>()
+                        .CreateLogger("GoogleOAuth")
+                        .LogError("Google OAuth rejected the userinfo. Properties received: {PropertyNames}", propertyNames);
                     throw new InvalidOperationException("Google debe proporcionar un correo verificado para iniciar sesión.");
                 }
                 return Task.CompletedTask;
             };
             options.Events.OnRemoteFailure = context =>
             {
+                var logger = context.HttpContext.RequestServices
+                    .GetRequiredService<ILoggerFactory>()
+                    .CreateLogger("GoogleOAuth");
+                if (context.Failure is not null)
+                {
+                    logger.LogError("Google OAuth remote failure: {FailureMessage}", context.Failure.Message);
+                }
+                else
+                {
+                    logger.LogError("Google OAuth remote failure occurred without an exception.");
+                }
+
                 context.Response.Redirect("/Account/Login?error=No+se+pudo+validar+la+cuenta+de+Google.");
                 context.HandleResponse();
                 return Task.CompletedTask;
