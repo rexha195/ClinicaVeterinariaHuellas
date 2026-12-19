@@ -38,7 +38,7 @@ public class UsuarioFormModel
     public string Correo { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "El rol es obligatorio.")]
-    [RegularExpression("^(ADMINISTRADOR|VETERINARIO|RECEPCION)$", ErrorMessage = "El rol debe ser ADMINISTRADOR, VETERINARIO o RECEPCION.")]
+    [RegularExpression("^(ADMINISTRADOR|VETERINARIO|RECEPCION|READONLY)$", ErrorMessage = "El rol debe ser ADMINISTRADOR, VETERINARIO, RECEPCION o READONLY.")]
     public string Rol { get; set; } = "VETERINARIO";
 
     public bool Activo { get; set; } = true;

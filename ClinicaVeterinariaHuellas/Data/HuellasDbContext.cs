@@ -31,10 +31,12 @@ public class HuellasDbContext(DbContextOptions<HuellasDbContext> options) : DbCo
             entity.Property(e => e.Correo).HasColumnName("correo").HasMaxLength(150).IsRequired();
             entity.Property(e => e.Rol).HasColumnName("rol").HasMaxLength(20).IsRequired();
             entity.Property(e => e.Activo).HasColumnName("activo").HasDefaultValue(true);
+            entity.Property(e => e.GoogleSubject).HasColumnName("google_subject").HasMaxLength(255);
 
             entity.HasIndex(e => e.Codigo).IsUnique();
             entity.HasIndex(e => e.Identificacion).IsUnique();
             entity.HasIndex(e => e.Correo).IsUnique();
+            entity.HasIndex(e => e.GoogleSubject).IsUnique().HasFilter("google_subject IS NOT NULL");
         });
 
         modelBuilder.Entity<Propietario>(entity =>

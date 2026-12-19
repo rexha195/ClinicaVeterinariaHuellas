@@ -2,11 +2,13 @@ using System.Text.Json;
 using ClinicaVeterinariaHuellas.Models;
 using ClinicaVeterinariaHuellas.Repositories.Interfaces;
 using ClinicaVeterinariaHuellas.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace ClinicaVeterinariaHuellas.Controllers;
 
+[Authorize(Roles = "ADMINISTRADOR,VETERINARIO,RECEPCION,READONLY")]
 public class PacientesController(
     ICurrentProfileService profileService,
     IPacienteRepository repository,
@@ -29,6 +31,7 @@ public class PacientesController(
         return View(items);
     }
 
+    [Authorize(Roles = "ADMINISTRADOR,RECEPCION")]
     public async Task<IActionResult> Create()
     {
         var profile = await LoadProfileContextAsync();
@@ -43,6 +46,7 @@ public class PacientesController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "ADMINISTRADOR,RECEPCION")]
     public async Task<IActionResult> Create(PacienteFormModel model)
     {
         var profile = await LoadProfileContextAsync();
@@ -69,6 +73,7 @@ public class PacientesController(
         return RedirectToAction(nameof(Index));
     }
 
+    [Authorize(Roles = "ADMINISTRADOR,RECEPCION")]
     public async Task<IActionResult> Edit(int id)
     {
         var profile = await LoadProfileContextAsync();
@@ -102,6 +107,7 @@ public class PacientesController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "ADMINISTRADOR,RECEPCION")]
     public async Task<IActionResult> Edit(int id, PacienteFormModel model)
     {
         var profile = await LoadProfileContextAsync();
@@ -131,6 +137,7 @@ public class PacientesController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "ADMINISTRADOR,RECEPCION")]
     public async Task<IActionResult> ToggleActivo(int id, bool activo, string? search = null, string estado = "activos")
     {
         var profile = await LoadProfileContextAsync();

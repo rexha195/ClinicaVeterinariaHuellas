@@ -1,0 +1,100 @@
+@{
+    ViewData["Title"] = "Reportes";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <p class="text-muted mb-0">Indicadores y actividad clínica en tiempo real.</p>
+    <span id="reportStatus" class="badge bg-secondary">Conectando…</span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3"><div class="card shadow-sm h-100"><div class="card-body"><div class="text-muted small">Pacientes activos</div><div id="kpiPatients" class="fs-3 fw-bold">—</div></div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card shadow-sm h-100"><div class="card-body"><div class="text-muted small">Citas programadas hoy</div><div id="kpiToday" class="fs-3 fw-bold">—</div></div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card shadow-sm h-100"><div class="card-body"><div class="text-muted small">Citas totales / atendidas</div><div class="fs-3 fw-bold"><span id="kpiAppointments">—</span> / <span id="kpiAttended">—</span></div></div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card shadow-sm h-100"><div class="card-body"><div class="text-muted small">Expedientes cerrados</div><div id="kpiClosed" class="fs-3 fw-bold">—</div></div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-header bg-white fw-semibold">Citas por estado</div><div class="card-body"><canvas id="chartStatus" aria-label="Citas por estado"></canvas></div></div></div>
+    <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-header bg-white fw-semibold">Citas por veterinario</div><div class="card-body"><canvas id="chartVet" aria-label="Citas por veterinario"></canvas></div></div></div>
+    <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-header bg-white fw-semibold">Pacientes por especie</div><div class="card-body"><canvas id="chartSpecies" aria-label="Pacientes activos por especie"></canvas></div></div></div>
+    <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-header bg-white fw-semibold">Atenciones por fecha</div><div class="card-body"><canvas id="chartAttendance" aria-label="Atenciones por fecha"></canvas></div></div></div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+    <script>
+        const statusColors = {
+            PROGRAMADA: { background: "#0d6efd", border: "#084298" },
+            ATENDIDA: { background: "#198754", border: "#146c43" },
+            CANCELADA: { background: "#dc3545", border: "#b02a37" }
+        };
+        const chartSpecs = [
+            { id: "chartStatus", key: "citasPorEstado", type: "doughnut" },
+            { id: "chartVet", key: "citasPorVeterinario", type: "bar" },
+            { id: "chartSpecies", key: "pacientesPorEspecie", type: "bar" },
+            { id: "chartAttendance", key: "atencionesPorFecha", type: "line" }
+        ];
+        const charts = Object.fromEntries(chartSpecs.map(spec => [
+            spec.key,
+            new Chart(document.getElementById(spec.id), {
+                type: spec.type,
+                data: { labels: [], datasets: [{ label: "Total", data: [], borderWidth: 2, tension: 0.25 }] },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: spec.type === "doughnut" } } }
+            })
+        ]));
+
+        async function refreshReports() {
+            const response = await fetch("@Url.Action("Datos", "Reportes")", { credentials: "same-origin" });
+            if (!response.ok) throw new Error(`No se pudieron cargar los reportes (${response.status}).`);
+            const data = await response.json();
+            document.getElementById("kpiPatients").textContent = data.totalPacientesActivos;
+            document.getElementById("kpiToday").textContent = data.citasProgramadasHoy;
+            document.getElementById("kpiAppointments").textContent = data.totalCitas;
+            document.getElementById("kpiAttended").textContent = data.totalCitasAtendidas;
+            document.getElementById("kpiClosed").textContent = data.totalExpedientesCerrados;
+            for (const spec of chartSpecs) {
+                const chart = charts[spec.key];
+                const points = data[spec.key] ?? [];
+                chart.data.labels = points.map(point => point.categoria);
+                chart.data.datasets[0].data = points.map(point => point.total);
+                if (spec.key === "citasPorEstado") {
+                    const colors = chart.data.labels.map(label =>
+                        statusColors[String(label).trim().toUpperCase()] ?? { background: "#6c757d", border: "#495057" });
+                    chart.data.datasets[0].backgroundColor = colors.map(color => color.background);
+                    chart.data.datasets[0].borderColor = colors.map(color => color.border);
+                }
+                chart.update();
+            }
+        }
+
+        const reportStatus = document.getElementById("reportStatus");
+        refreshReports().catch(error => {
+            reportStatus.textContent = error.message;
+            reportStatus.className = "badge bg-danger";
+        });
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/clinicaHub")
+            .withAutomaticReconnect()
+            .build();
+        connection.on("ReporteActualizado", () => refreshReports().catch(error => console.error(error)));
+        connection.onreconnecting(() => {
+            reportStatus.textContent = "Reconectando…";
+            reportStatus.className = "badge bg-warning text-dark";
+        });
+        connection.onreconnected(() => {
+            reportStatus.textContent = "En tiempo real";
+            reportStatus.className = "badge bg-success";
+            refreshReports().catch(error => console.error(error));
+        });
+        connection.start().then(() => {
+            reportStatus.textContent = "En tiempo real";
+            reportStatus.className = "badge bg-success";
+        }).catch(error => {
+            reportStatus.textContent = "Sin conexión SignalR";
+            reportStatus.className = "badge bg-warning text-dark";
+            console.error(error);
+        });
+    </script>
+}

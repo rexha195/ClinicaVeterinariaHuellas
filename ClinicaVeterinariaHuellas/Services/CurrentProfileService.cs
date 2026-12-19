@@ -1,5 +1,6 @@
 using ClinicaVeterinariaHuellas.Models;
 using ClinicaVeterinariaHuellas.Repositories.Interfaces;
+using System.Security.Claims;
 
 namespace ClinicaVeterinariaHuellas.Services;
 
@@ -8,12 +9,13 @@ public record ActiveProfile(int UsuarioId, string Codigo, string Nombre, string 
     public bool EsAdministrador => Rol == "ADMINISTRADOR";
     public bool EsVeterinario => Rol == "VETERINARIO";
     public bool EsRecepcion => Rol == "RECEPCION";
+    public bool EsReadOnly => Rol == "READONLY";
 
     public bool PuedeGestionarUsuarios => EsAdministrador;
     public bool PuedeVerAuditoria => EsAdministrador;
     public bool PuedeGestionarPropietarios => EsAdministrador || EsRecepcion;
-    public bool PuedeGestionarPacientes => EsAdministrador || EsRecepcion || EsVeterinario;
-    public bool PuedeGestionarCitas => EsAdministrador || EsRecepcion || EsVeterinario;
+    public bool PuedeGestionarPacientes => EsAdministrador || EsRecepcion;
+    public bool PuedeGestionarCitas => EsAdministrador || EsRecepcion;
     public bool PuedeGestionarExpedientes => EsAdministrador || EsVeterinario;
 }
 
@@ -21,17 +23,23 @@ public interface ICurrentProfileService
 {
     Task<ActiveProfile> GetActiveProfileAsync();
     Task<List<UsuarioDto>> GetSelectableUsersAsync();
-    void SetProfileCookie(int usuarioId);
+    bool IsDevelopment { get; }
 }
 
 public class CurrentProfileService(
     IHttpContextAccessor httpContextAccessor,
-    IUsuarioRepository usuarioRepository) : ICurrentProfileService
+    IUsuarioRepository usuarioRepository,
+    IWebHostEnvironment environment) : ICurrentProfileService
 {
-    public const string CookieName = "Huellas.PerfilUsuarioId";
+    public bool IsDevelopment => environment.IsDevelopment();
 
     public async Task<List<UsuarioDto>> GetSelectableUsersAsync()
     {
+        if (!IsDevelopment)
+        {
+            return [];
+        }
+
         var activos = await usuarioRepository.ListAsync(activo: true);
         return activos
             .OrderBy(u => u.Rol switch
@@ -45,43 +53,13 @@ public class CurrentProfileService(
             .ToList();
     }
 
-    public async Task<ActiveProfile> GetActiveProfileAsync()
+    public Task<ActiveProfile> GetActiveProfileAsync()
     {
-        var users = await GetSelectableUsersAsync();
-        var fallback = users.FirstOrDefault(u => u.Rol == "ADMINISTRADOR")
-                       ?? users.FirstOrDefault()
-                       ?? new UsuarioDto { Id = 1, Codigo = "USR-001", Nombre = "Administrador Local", Rol = "ADMINISTRADOR" };
-
-        var cookieValue = httpContextAccessor.HttpContext?.Request.Cookies[CookieName];
-        if (int.TryParse(cookieValue, out var selectedId))
-        {
-            var matched = users.FirstOrDefault(u => u.Id == selectedId);
-            if (matched is not null)
-            {
-                return new ActiveProfile(matched.Id, matched.Codigo, matched.Nombre, matched.Rol);
-            }
-        }
-
-        return new ActiveProfile(fallback.Id, fallback.Codigo, fallback.Nombre, fallback.Rol);
-    }
-
-    public void SetProfileCookie(int usuarioId)
-    {
-        var context = httpContextAccessor.HttpContext;
-        if (context is null)
-        {
-            return;
-        }
-
-        context.Response.Cookies.Append(
-            CookieName,
-            usuarioId.ToString(),
-            new CookieOptions
-            {
-                HttpOnly = true,
-                IsEssential = true,
-                SameSite = SameSiteMode.Lax,
-                Expires = DateTimeOffset.UtcNow.AddDays(7)
-            });
+        var principal = httpContextAccessor.HttpContext?.User;
+        var id = int.TryParse(principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) ? userId : 0;
+        var codigo = principal?.FindFirstValue("codigo") ?? string.Empty;
+        var nombre = principal?.FindFirstValue(ClaimTypes.Name) ?? string.Empty;
+        var rol = principal?.FindFirstValue(ClaimTypes.Role) ?? "READONLY";
+        return Task.FromResult(new ActiveProfile(id, codigo, nombre, rol));
     }
 }

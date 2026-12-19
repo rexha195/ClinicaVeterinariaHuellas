@@ -2,17 +2,20 @@ using System.Text.Json;
 using ClinicaVeterinariaHuellas.Models;
 using ClinicaVeterinariaHuellas.Repositories.Interfaces;
 using ClinicaVeterinariaHuellas.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace ClinicaVeterinariaHuellas.Controllers;
 
+[Authorize(Roles = "ADMINISTRADOR,VETERINARIO,RECEPCION,READONLY")]
 public class ExpedientesController(
     ICurrentProfileService profileService,
     IExpedienteRepository repository,
     ICitaRepository citaRepository,
     IPacienteRepository pacienteRepository,
-    IUsuarioRepository usuarioRepository) : BaseMvcController(profileService)
+    IUsuarioRepository usuarioRepository,
+    IReportesRealtimeNotifier notifier) : BaseMvcController(profileService)
 {
     public async Task<IActionResult> Index(int? pacienteId = null, int? veterinarioId = null, bool? cerrado = null)
     {
@@ -25,6 +28,7 @@ public class ExpedientesController(
         return View(items);
     }
 
+    [Authorize(Roles = "ADMINISTRADOR,VETERINARIO")]
     public async Task<IActionResult> Create(int? citaId = null)
     {
         var profile = await LoadProfileContextAsync();
@@ -39,6 +43,7 @@ public class ExpedientesController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "ADMINISTRADOR,VETERINARIO")]
     public async Task<IActionResult> Create(ExpedienteFormModel model)
     {
         var profile = await LoadProfileContextAsync();
@@ -61,10 +66,12 @@ public class ExpedientesController(
             return View(model);
         }
 
+        await notifier.NotifyChangedAsync(HttpContext.RequestAborted);
         TempData["SuccessMessage"] = $"Expediente clínico #{result.Data!.ExpedienteId} registrado para {result.Data.PacienteNombre}.";
         return RedirectToAction(nameof(Index));
     }
 
+    [Authorize(Roles = "ADMINISTRADOR,VETERINARIO")]
     public async Task<IActionResult> Edit(int id)
     {
         var profile = await LoadProfileContextAsync();
@@ -96,6 +103,7 @@ public class ExpedientesController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "ADMINISTRADOR,VETERINARIO")]
     public async Task<IActionResult> Edit(int id, ExpedienteFormModel model)
     {
         var profile = await LoadProfileContextAsync();
@@ -120,6 +128,7 @@ public class ExpedientesController(
             return View(model);
         }
 
+        await notifier.NotifyChangedAsync(HttpContext.RequestAborted);
         TempData["SuccessMessage"] = result.Data!.Cerrado
             ? $"Expediente #{id} guardado y cerrado definitivamente."
             : $"Expediente #{id} actualizado.";

@@ -1,0 +1,360 @@
+{
+  "info": {
+    "_postman_id": "d0c7287f-b0ac-451b-a73b-28f233fb2131",
+    "name": "Clínica Veterinaria Huellas",
+    "description": "Pruebas REST de Huellas. Las lecturas requieren Cookie de sesión; las escrituras aceptan cookie con rol autorizado o X-Api-Key configurada en el servidor. /api/health es público.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET Health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Health responde 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('La base está conectada', function () { pm.expect(pm.response.json().connected).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Propietarios",
+      "item": [
+        {
+          "name": "GET lista",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/propietarios?activo=true" }
+        },
+        {
+          "name": "GET por id",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/propietarios/{{propietarioId}}" }
+        },
+        {
+          "name": "POST crear",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identificacion\": \"{{identificacionPropietario}}\",\n  \"nombre\": \"Postman Huellas\",\n  \"telefono\": \"8888-0000\",\n  \"correo\": \"postman@example.test\",\n  \"direccion\": \"San José\",\n  \"activo\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/propietarios"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Propietario creado', function () { pm.response.to.have.status(201); });", "const result = pm.response.json(); if (result.id) pm.collectionVariables.set('propietarioId', String(result.id));"] } }]
+        },
+        {
+          "name": "PUT actualizar",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identificacion\": \"{{identificacionPropietario}}\",\n  \"nombre\": \"Propietario actualizado\",\n  \"telefono\": \"8888-0001\",\n  \"correo\": \"postman@example.test\",\n  \"direccion\": \"San José\",\n  \"activo\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/propietarios/{{propietarioId}}"
+          }
+        },
+        {
+          "name": "DELETE desactivar",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/propietarios/{{propietarioId}}" }
+        },
+        {
+          "name": "NEGATIVO 409 duplicado (23505)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identificacion\": \"{{identificacionDuplicada}}\",\n  \"nombre\": \"Duplicado\",\n  \"telefono\": \"8888-0002\",\n  \"correo\": \"duplicado@example.test\",\n  \"direccion\": \"San José\",\n  \"activo\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/propietarios"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Duplicado devuelve 409', function () { pm.response.to.have.status(409); });", "pm.test('SQLSTATE 23505', function () { pm.expect(pm.response.json().sqlState).to.eql('23505'); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Pacientes",
+      "item": [
+        {
+          "name": "GET buscar por nombre, código o propietario",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/pacientes?search={{busquedaPaciente}}&activo=true" }
+        },
+        {
+          "name": "GET por id",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/pacientes/{{pacienteId}}" }
+        },
+        {
+          "name": "POST crear",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigoPaciente}}\",\n  \"propietarioId\": {{propietarioId}},\n  \"nombre\": \"Paciente Postman\",\n  \"especie\": \"Perro\",\n  \"raza\": \"Mestizo\",\n  \"sexo\": \"MACHO\",\n  \"pesoKg\": 8.5,\n  \"fichaExtra\": \"{}\",\n  \"activo\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/pacientes"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Paciente creado', function () { pm.response.to.have.status(201); });", "const result = pm.response.json(); if (result.id) pm.collectionVariables.set('pacienteId', String(result.id));"] } }]
+        },
+        {
+          "name": "PUT actualizar",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{pacienteId}},\n  \"codigo\": \"{{codigoPaciente}}\",\n  \"propietarioId\": {{propietarioId}},\n  \"nombre\": \"Paciente actualizado\",\n  \"especie\": \"Perro\",\n  \"raza\": \"Mestizo\",\n  \"sexo\": \"MACHO\",\n  \"pesoKg\": 9,\n  \"fichaExtra\": \"{}\",\n  \"activo\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/pacientes/{{pacienteId}}"
+          }
+        },
+        {
+          "name": "DELETE desactivar",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/pacientes/{{pacienteId}}" }
+        },
+        {
+          "name": "NEGATIVO 400 validación",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"propietarioId\": 0}" },
+            "url": "{{baseUrl}}/api/pacientes"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Validación devuelve 400', function () { pm.response.to.have.status(400); });"] } }]
+        },
+        {
+          "name": "NEGATIVO 404 id inexistente",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/pacientes/2147483647" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('No encontrado devuelve 404', function () { pm.response.to.have.status(404); });"] } }]
+        },
+        {
+          "name": "NEGATIVO 409 código duplicado (23505)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigoPacienteDuplicado}}\",\n  \"propietarioId\": {{propietarioId}},\n  \"nombre\": \"Duplicado\",\n  \"especie\": \"Perro\",\n  \"raza\": \"Mestizo\",\n  \"sexo\": \"MACHO\",\n  \"pesoKg\": 4,\n  \"fichaExtra\": \"{}\",\n  \"activo\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/pacientes"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Duplicado devuelve 409', function () { pm.response.to.have.status(409); });", "pm.test('SQLSTATE 23505', function () { pm.expect(pm.response.json().sqlState).to.eql('23505'); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Citas",
+      "item": [
+        {
+          "name": "GET lista",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/citas?estado=PROGRAMADA" }
+        },
+        {
+          "name": "GET por id",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/citas/{{citaId}}" }
+        },
+        {
+          "name": "POST agendar",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigoCita}}\",\n  \"pacienteId\": {{pacienteId}},\n  \"veterinarioId\": {{veterinarioId}},\n  \"fechaHora\": \"{{fechaHoraCita}}\",\n  \"motivo\": \"Control general\"\n}"
+            },
+            "url": "{{baseUrl}}/api/citas"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Cita creada', function () { pm.response.to.have.status(201); });", "const result = pm.response.json(); if (result.citaId) pm.collectionVariables.set('citaId', String(result.citaId));"] } }]
+        },
+        {
+          "name": "PUT actualizar",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pacienteId\": {{pacienteId}},\n  \"veterinarioId\": {{veterinarioId}},\n  \"fechaHora\": \"{{fechaHoraCita}}\",\n  \"motivo\": \"Control actualizado\",\n  \"estado\": \"PROGRAMADA\"\n}"
+            },
+            "url": "{{baseUrl}}/api/citas/{{citaId}}"
+          }
+        },
+        {
+          "name": "PUT cambiar a ATENDIDA",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"estado\":\"ATENDIDA\"}" },
+            "url": "{{baseUrl}}/api/citas/{{citaId}}/estado"
+          }
+        },
+        {
+          "name": "DELETE cancelar cita programada",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/citas/{{citaCancelarId}}" }
+        },
+        {
+          "name": "NEGATIVO 409 traslape P0001",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigoCitaTraslapada}}\",\n  \"pacienteId\": {{pacienteId}},\n  \"veterinarioId\": {{veterinarioId}},\n  \"fechaHora\": \"{{fechaHoraProgramadaExistente}}\",\n  \"motivo\": \"Prueba negativa de traslape\"\n}"
+            },
+            "url": "{{baseUrl}}/api/citas"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Traslape devuelve 409', function () { pm.response.to.have.status(409); });", "pm.test('SQLSTATE P0001', function () { pm.expect(pm.response.json().sqlState).to.eql('P0001'); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Expedientes",
+      "item": [
+        {
+          "name": "GET lista",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/expedientes" }
+        },
+        {
+          "name": "GET por id",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/expedientes/{{expedienteId}}" }
+        },
+        {
+          "name": "POST registrar",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"citaId\": {{citaId}},\n  \"pacienteId\": {{pacienteId}},\n  \"veterinarioId\": {{veterinarioId}},\n  \"diagnostico\": \"Control de rutina\",\n  \"tratamiento\": \"Seguimiento\",\n  \"signosVitales\": \"{}\",\n  \"cerrado\": false\n}"
+            },
+            "url": "{{baseUrl}}/api/expedientes"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Expediente creado', function () { pm.response.to.have.status(201); });", "const result = pm.response.json(); if (result.expedienteId) pm.collectionVariables.set('expedienteId', String(result.expedienteId));"] } }]
+        },
+        {
+          "name": "PUT editar y cerrar",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{expedienteId}},\n  \"citaId\": {{citaId}},\n  \"pacienteId\": {{pacienteId}},\n  \"veterinarioId\": {{veterinarioId}},\n  \"diagnostico\": \"Control completo\",\n  \"tratamiento\": \"Alta\",\n  \"signosVitales\": \"{}\",\n  \"cerrado\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/expedientes/{{expedienteId}}"
+          }
+        },
+        {
+          "name": "DELETE (solo admin; expediente abierto)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/expedientes/{{expedienteEliminarId}}" }
+        },
+        {
+          "name": "NEGATIVO 409 expediente cerrado P0001",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{expedienteCerradoId}},\n  \"citaId\": {{citaId}},\n  \"pacienteId\": {{pacienteId}},\n  \"veterinarioId\": {{veterinarioId}},\n  \"diagnostico\": \"No debe modificarse\",\n  \"tratamiento\": \"No debe modificarse\",\n  \"signosVitales\": \"{}\",\n  \"cerrado\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/expedientes/{{expedienteCerradoId}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Expediente cerrado devuelve 409', function () { pm.response.to.have.status(409); });", "pm.test('SQLSTATE P0001', function () { pm.expect(pm.response.json().sqlState).to.eql('P0001'); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Usuarios (ADMINISTRADOR)",
+      "item": [
+        {
+          "name": "GET lista",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/usuarios" }
+        },
+        {
+          "name": "GET por id",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/usuarios/{{usuarioId}}" }
+        },
+        {
+          "name": "POST crear",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigoUsuario}}\",\n  \"identificacion\": \"{{identificacionUsuario}}\",\n  \"nombre\": \"Usuario Postman\",\n  \"correo\": \"usuario-postman@example.test\",\n  \"rol\": \"READONLY\",\n  \"activo\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/usuarios"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Usuario creado', function () { pm.response.to.have.status(201); });", "const result = pm.response.json(); if (result.id) pm.collectionVariables.set('usuarioId', String(result.id));"] } }]
+        },
+        {
+          "name": "PUT actualizar",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{usuarioId}},\n  \"codigo\": \"{{codigoUsuario}}\",\n  \"identificacion\": \"{{identificacionUsuario}}\",\n  \"nombre\": \"Usuario actualizado\",\n  \"correo\": \"usuario-postman@example.test\",\n  \"rol\": \"READONLY\",\n  \"activo\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/usuarios/{{usuarioId}}"
+          }
+        },
+        {
+          "name": "DELETE desactivar",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/usuarios/{{usuarioId}}" }
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const cookie = pm.collectionVariables.get('authCookie');",
+          "if (cookie) pm.request.headers.upsert({ key: 'Cookie', value: `${pm.collectionVariables.get('authCookieName')}=${cookie}` });",
+          "const apiKey = pm.collectionVariables.get('apiKey');",
+          "if (apiKey && pm.request.method !== 'GET') pm.request.headers.upsert({ key: 'X-Api-Key', value: apiKey });"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5114" },
+    { "key": "authCookieName", "value": "Huellas.Auth" },
+    { "key": "authCookie", "value": "" },
+    { "key": "apiKey", "value": "" },
+    { "key": "propietarioId", "value": "1" },
+    { "key": "pacienteId", "value": "1" },
+    { "key": "veterinarioId", "value": "1" },
+    { "key": "citaId", "value": "1" },
+    { "key": "citaCancelarId", "value": "6" },
+    { "key": "expedienteId", "value": "1" },
+    { "key": "expedienteEliminarId", "value": "3" },
+    { "key": "expedienteCerradoId", "value": "1" },
+    { "key": "usuarioId", "value": "1" },
+    { "key": "codigoPaciente", "value": "POSTMAN-PET-001" },
+    { "key": "codigoPacienteDuplicado", "value": "PACIENTE-EXISTENTE" },
+    { "key": "codigoCita", "value": "POSTMAN-CITA-001" },
+    { "key": "codigoCitaTraslapada", "value": "POSTMAN-CITA-TRASLAPE" },
+    { "key": "fechaHoraCita", "value": "2027-01-15T09:00:00" },
+    { "key": "fechaHoraProgramadaExistente", "value": "2027-01-15T09:00:00" },
+    { "key": "identificacionPropietario", "value": "POSTMAN-PROP-001" },
+    { "key": "identificacionDuplicada", "value": "IDENTIFICACION-EXISTENTE" },
+    { "key": "codigoUsuario", "value": "POSTMAN-USR-001" },
+    { "key": "identificacionUsuario", "value": "POSTMAN-ID-001" },
+    { "key": "busquedaPaciente", "value": "Luna" }
+  ]
+}

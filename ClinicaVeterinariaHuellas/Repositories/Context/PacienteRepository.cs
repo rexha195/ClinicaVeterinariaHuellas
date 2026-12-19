@@ -23,10 +23,12 @@ public class PacienteRepository(HuellasDbContext db) : IPacienteRepository
 
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var term = search.Trim().ToLower();
+            var term = $"%{search.Trim().ToLower()}%";
             query = query.Where(p =>
-                p.Nombre.ToLower().Contains(term) ||
-                p.Codigo.ToLower().Contains(term));
+                EF.Functions.ILike(p.Nombre.ToLower(), term) ||
+                EF.Functions.ILike(p.Codigo.ToLower(), term) ||
+                EF.Functions.ILike(p.Propietario!.Nombre.ToLower(), term) ||
+                EF.Functions.ILike(p.Propietario.Identificacion.ToLower(), term));
         }
 
         if (activo.HasValue)

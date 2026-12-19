@@ -10,6 +10,7 @@ public class Usuario
     public string Correo { get; set; } = string.Empty;
     public string Rol { get; set; } = string.Empty;
     public bool Activo { get; set; } = true;
+    public string? GoogleSubject { get; set; }
 
     public ICollection<Cita> CitasAtendidas { get; set; } = [];
     public ICollection<ExpedienteClinico> ExpedientesRegistrados { get; set; } = [];

@@ -1,0 +1,45 @@
+@{
+    ViewData["Title"] = "Iniciar sesión";
+    var demoProfiles = ViewBag.DemoProfiles as List<UsuarioDto> ?? [];
+}
+
+<div class="card shadow-sm mx-auto" style="max-width: 560px;">
+    <div class="card-header bg-white fw-semibold">Acceso a Clínica Huellas</div>
+    <div class="card-body">
+        @if (ViewBag.Error is string error && !string.IsNullOrWhiteSpace(error))
+        {
+            <div class="alert alert-warning" role="alert">@error</div>
+        }
+        <p class="text-muted">Autentíquese con su cuenta autorizada de Google.</p>
+        @if (ViewBag.GoogleConfigured == true)
+        {
+            <a class="btn btn-danger w-100" asp-controller="Account" asp-action="ExternalLogin" asp-route-returnUrl="@ViewBag.ReturnUrl">
+                Continuar con Google
+            </a>
+        }
+        else
+        {
+            <div class="alert alert-secondary mb-0">
+                Google OAuth aún no está configurado. Defina las credenciales locales con <code>dotnet user-secrets</code>.
+            </div>
+        }
+
+        @if (ViewBag.IsDevelopment == true)
+        {
+            <hr />
+            <h2 class="h6">Prueba local (solo Development)</h2>
+            <form asp-controller="Account" asp-action="DemoLogin" method="post" class="d-flex gap-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                <select name="usuarioId" class="form-select" required>
+                    <option value="">Seleccione un perfil local</option>
+                    @foreach (var profile in demoProfiles)
+                    {
+                        <option value="@profile.Id">@profile.Nombre (@profile.Rol)</option>
+                    }
+                </select>
+                <button class="btn btn-outline-primary text-nowrap" type="submit">Entrar</button>
+            </form>
+        }
+    </div>
+</div>
