@@ -25,6 +25,11 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
     <script>
+        const statusColors = {
+            PROGRAMADA: { background: "#0d6efd", border: "#084298" },
+            ATENDIDA: { background: "#198754", border: "#146c43" },
+            CANCELADA: { background: "#dc3545", border: "#b02a37" }
+        };
         const chartSpecs = [
             { id: "chartStatus", key: "citasPorEstado", type: "doughnut" },
             { id: "chartVet", key: "citasPorVeterinario", type: "bar" },
@@ -54,6 +59,12 @@
                 const points = data[spec.key] ?? [];
                 chart.data.labels = points.map(point => point.categoria);
                 chart.data.datasets[0].data = points.map(point => point.total);
+                if (spec.key === "citasPorEstado") {
+                    const colors = chart.data.labels.map(label =>
+                        statusColors[String(label).trim().toUpperCase()] ?? { background: "#6c757d", border: "#495057" });
+                    chart.data.datasets[0].backgroundColor = colors.map(color => color.background);
+                    chart.data.datasets[0].borderColor = colors.map(color => color.border);
+                }
                 chart.update();
             }
         }

@@ -59,11 +59,38 @@ body {
     background: #ffffff;
     border-bottom: 1px solid #dee2e6;
     padding: 0.75rem 1.5rem;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.huellas-topbar > * {
+    min-width: 0;
+}
+
+.huellas-topbar-actions {
+    max-width: 100%;
+    justify-content: flex-end;
+}
+
+.huellas-topbar-actions .small.text-muted {
+    max-width: 18rem;
+    overflow-wrap: anywhere;
+}
+
+.huellas-topbar-actions form {
+    margin-bottom: 0;
 }
 
 .huellas-content {
     padding: 1.5rem;
     flex: 1;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.huellas-content .row > * {
+    min-width: 0;
 }
 
 .json-preview-box {

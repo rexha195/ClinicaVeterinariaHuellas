@@ -85,7 +85,7 @@
     <!-- Contenido principal -->
     <div class="huellas-main">
         <header class="huellas-topbar d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div class="d-flex align-items-center gap-2">
+            <div class="huellas-topbar-start d-flex align-items-center gap-2">
                 <button id="btnSidebarToggle" type="button" class="btn btn-outline-secondary btn-sm d-lg-none">
                     Menú
                 </button>
@@ -93,7 +93,7 @@
             </div>
 
             <!-- Selector rápido de perfil por cookie -->
-            <div class="d-flex align-items-center gap-2 flex-wrap">
+            <div class="huellas-topbar-actions d-flex align-items-center gap-2 flex-wrap">
                 @if (activeProfile is not null)
                 {
                     <span class="badge @RoleBadgeClass(activeProfile.Rol)">@activeProfile.Rol</span>
